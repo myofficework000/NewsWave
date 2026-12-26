@@ -1,5 +1,10 @@
 package com.example.newswithcleancode.components
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Black
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,7 +37,24 @@ import com.example.newswithcleancode.utils.extractDate
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun NewsBrief(data: News) {
-    ConstraintLayout(Modifier.fillMaxWidth()) {
+    val context = LocalContext.current
+    val articleUri = Uri.parse(data.url.trim()).takeIf {
+        it.isHierarchical && (it.scheme.equals("https", ignoreCase = true) ||
+            it.scheme.equals("http", ignoreCase = true)) && !it.host.isNullOrBlank()
+    }
+    val openArticleLabel = stringResource(R.string.open_article)
+    val browserUnavailable = stringResource(R.string.browser_unavailable)
+    val articleModifier = if (articleUri != null) {
+        Modifier.clickable(role = Role.Button, onClickLabel = openArticleLabel) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, articleUri))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, browserUnavailable, Toast.LENGTH_SHORT).show()
+            }
+        }
+    } else Modifier
+
+    ConstraintLayout(Modifier.fillMaxWidth().then(articleModifier)) {
         val (img, content) = createRefs()
 
         val guide1 = createGuidelineFromStart(0.3f)
@@ -87,6 +112,15 @@ fun NewsBrief(data: News) {
                 color = Color.Gray,
                 fontFamily = Calisto
             )
+            if (articleUri != null) {
+                Text(
+                    text = stringResource(R.string.read_full_article),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                    color = Color(0xFF165C9A),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+            }
         }
     }
 }
